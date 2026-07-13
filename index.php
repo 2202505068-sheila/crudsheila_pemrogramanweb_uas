@@ -1,7 +1,22 @@
 <?php 
 include_once("config.php"); 
-// Mengambil data dari tabel alat dengan urutan dari yang terbaru
-$result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC"); 
+
+// Mengecek apakah pengguna sedang melakukan pencarian
+$search = "";
+if (isset($_GET['search'])) {
+    $search = mysqli_real_escape_string($mysqli, $_GET['search']);
+    // Query mencari berdasarkan Nama Alat, Merek, atau Lokasi
+    $query_str = "SELECT * FROM alat WHERE 
+                  nama_alat LIKE '%$search%' OR 
+                  merek LIKE '%$search%' OR 
+                  lokasi LIKE '%$search%' 
+                  ORDER BY id DESC";
+} else {
+    // Query default jika tidak ada pencarian
+    $query_str = "SELECT * FROM alat ORDER BY id DESC";
+}
+
+$result = mysqli_query($mysqli, $query_str); 
 ?> 
  
 <!DOCTYPE html> 
@@ -9,7 +24,7 @@ $result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC");
 <head> 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIM BENGAL & ALKES - Data Alat</title> 
+    <title>SIM ALKES - Data Alat</title> 
     <style> 
         /* Reset & Base Styling (Dark Lilac Theme) */
         body { 
@@ -29,30 +44,127 @@ $result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC");
             flex: 1;
         }
 
-        /* Header Styling */
+        /* Header Styling dengan Flexbox untuk Kanan-Kiri */
         .app-header {
             background: linear-gradient(135deg, #4c3c65, #2d2244); /* Gradasi Dark Lilac */
-            padding: 20px;
+            padding: 20px 25px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
             margin-bottom: 25px;
             border-left: 5px solid #b39ddb; /* Border aksen lilac terang */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .app-header h1 {
+        .header-title h1 {
             margin: 0;
             font-size: 24px;
             color: #ffffff;
             letter-spacing: 0.5px;
         }
 
-        .app-header p {
+        .header-title p {
             margin: 5px 0 0 0;
             color: #b39ddb;
             font-size: 14px;
         }
 
-        /* Button Styling */
+        /* Widget Kanan Atas (Logo & Kolom Pencarian) */
+        .header-widget {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Logo Medis Rumah Sakit berbentuk Palang */
+        .rs-logo {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            background-color: rgba(179, 157, 219, 0.15);
+            border-radius: 8px;
+            border: 1px solid #b39ddb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(179, 157, 219, 0.3);
+            flex-shrink: 0;
+        }
+
+        .rs-logo::before, .rs-logo::after {
+            content: '';
+            position: absolute;
+            background-color: #b39ddb; /* Warna palang lilac terang */
+            border-radius: 2px;
+        }
+
+        .rs-logo::before {
+            width: 8px;
+            height: 24px;
+        }
+
+        .rs-logo::after {
+            width: 24px;
+            height: 8px;
+        }
+
+        /* Form & Input Pencarian */
+        .search-form {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .search-input {
+            padding: 8px 14px;
+            width: 220px;
+            background-color: #1e1929;
+            border: 1px solid #512da8;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #b39ddb;
+            box-shadow: 0 0 8px rgba(179, 157, 219, 0.4);
+        }
+
+        .btn-cari {
+            padding: 8px 14px;
+            background-color: #7e57c2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-cari:hover {
+            background-color: #9575cd;
+        }
+
+        .btn-reset {
+            padding: 8px 10px;
+            background-color: #4c3c65;
+            color: #b39ddb;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            border: 1px solid #512da8;
+        }
+
+        .btn-reset:hover {
+            background-color: #512da8;
+            color: white;
+        }
+
+        /* Button Tambah Data Styling */
         .btn-tambah {
             display: inline-block;
             padding: 10px 20px;
@@ -170,10 +282,26 @@ $result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC");
 <body> 
 
     <div class="container">
-        <!-- Banner Header SIM BENGAL & ALKES -->
+        <!-- Banner Header Terupdate dengan Kolom Pencarian -->
         <div class="app-header">
-            <h1>SIM BENGAL & ALKES</h1>
-            <p>Sistem Informasi Manajemen Bengkel & Alat Kesehatan</p>
+            <div class="header-title">
+                <h1>SIM ALKES</h1>
+                <p>Sistem Informasi Manajemen Alat Kesehatan</p>
+            </div>
+            
+            <!-- Widget Kanan Atas: Logo RS + Kolom Pencarian -->
+            <div class="header-widget">
+                <div class="rs-logo" title="Sistem Medis Resmi"></div>
+                
+                <!-- Form Pencarian Alat -->
+                <form action="index.php" method="GET" class="search-form">
+                    <input type="text" name="search" class="search-input" placeholder="Cari nama alat / merek..." value="<?php echo htmlspecialchars($search); ?>">
+                    <button type="submit" class="btn-cari">Cari</button>
+                    <?php if($search != ""): ?>
+                        <a href="index.php" class="btn-reset">Reset</a>
+                    <?php endif; ?>
+                </form>
+            </div>
         </div>
 
         <!-- Tombol Tambah Data Modern -->
@@ -207,7 +335,7 @@ $result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC");
                             echo "</tr>"; 
                         } 
                     } else {
-                        echo "<tr><td colspan='5' class='empty-row'>Belum ada data alat kesehatan di bengkel.</td></tr>";
+                        echo "<tr><td colspan='5' class='empty-row'>Data yang Anda cari tidak ditemukan atau masih kosong.</td></tr>";
                     }
                     ?> 
                 </tbody>
